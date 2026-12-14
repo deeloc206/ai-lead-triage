@@ -1,0 +1,461 @@
+{
+  "name": "AI lead triage to CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "labelIds": [
+            "INBOX"
+          ],
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "4d183bef-5f4a-49c6-99dc-91686eff407a",
+      "name": "New email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "l1",
+              "name": "channel",
+              "type": "string",
+              "value": "email"
+            },
+            {
+              "id": "l2",
+              "name": "from",
+              "type": "string",
+              "value": "={{ $json.from.value[0].address }}"
+            },
+            {
+              "id": "l3",
+              "name": "text",
+              "type": "string",
+              "value": "={{ $json.subject }}\n{{ $json.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "88dc9ab5-6afa-4761-bd76-2d2477093cdb",
+      "name": "Email to lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-form",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "4bdde13a-d35a-47d8-9736-80a5dc5f2c37",
+      "name": "Website form",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        220
+      ],
+      "webhookId": "5d432c83-4657-41f7-9185-9505f7042009"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "channel",
+              "type": "string",
+              "value": "form"
+            },
+            {
+              "id": "f2",
+              "name": "from",
+              "type": "string",
+              "value": "={{ $json.body.email }}"
+            },
+            {
+              "id": "f3",
+              "name": "text",
+              "type": "string",
+              "value": "=Name: {{ $json.body.name }}\nPhone: {{ $json.body.phone }}\n{{ $json.body.message }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "92e9eb6e-bfbb-44dd-bbcb-f97715d22ea3",
+      "name": "Form to lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Channel: {{ $json.channel }}\nFrom: {{ $json.from }}\n\n{{ $json.text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You triage incoming leads for {{ $env.BUSINESS_NAME }}, a real-estate agency.\nReturn ONLY JSON with keys: name, email, phone, intent (buy|sell|rent|other|spam), property, budget, timeline, score (0-100), label (Hot|Warm|Cold|Spam), reasons (array of short strings), reply (a short, friendly first reply in the sender's language, signed '{{ $env.AGENT_NAME }}'; empty for spam).\nScoring rules (editable): selling +35, buying +30, renting +20; budget stated +15; timeline under 3 months +25; phone given +10; vague/browsing -10; promotional or SEO offers = Spam with score 0.\nUse only facts in the message; leave unknown fields empty."
+            }
+          ]
+        }
+      },
+      "id": "e175bd39-fd7d-4700-a28d-1c9795ba3e65",
+      "name": "Triage with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-haiku-4-5"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "cf329544-5805-44ba-bc5a-5c1f23d8ca08",
+      "name": "Claude",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        420,
+        320
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "",
+          "name": "Anthropic"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n \"name\": \"Priya Shah\",\n \"email\": \"priya@example.com\",\n \"phone\": \"+44 7700 900123\",\n \"intent\": \"sell\",\n \"property\": \"3-bed semi\",\n \"budget\": \"\",\n \"timeline\": \"within 2 months\",\n \"score\": 75,\n \"label\": \"Hot\",\n \"reasons\": [\n  \"wants to sell\",\n  \"urgent\"\n ],\n \"reply\": \"Hi Priya, ...\"\n}"
+      },
+      "id": "3860f701-f2db-40fd-a177-5439664992c2",
+      "name": "Lead JSON schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "s1",
+              "leftValue": "={{ $json.output.label }}",
+              "rightValue": "Spam",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "51d5272e-d816-4b18-8d8b-d179bb0d79ba",
+      "name": "Spam?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.CRM_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "d6d109f3-75fd-486b-a4d9-87fa25e2386f",
+      "name": "Add to CRM sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1000,
+        40
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: your enquiry",
+        "message": "={{ $('Spam?').item.json.output.reply }}",
+        "options": {
+          "sendTo": "={{ $('Spam?').item.json.output.email }}"
+        }
+      },
+      "id": "47ca7f36-0c78-41d6-b550-8a67a9b5740d",
+      "name": "Draft reply in Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1220,
+        40
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "h1",
+              "leftValue": "={{ $('Spam?').item.json.output.label }}",
+              "rightValue": "Hot",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "58cf9ece-fd7e-4124-9b5f-b2e44b7b494a",
+      "name": "Hot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.WA_PHONE_NUMBER_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $env.AGENT_PHONE, type: 'text', text: { body: 'Hot lead: ' + $('Spam?').item.json.output.name + ' (' + $('Spam?').item.json.output.intent + ', score ' + $('Spam?').item.json.output.score + '). Reply draft is waiting in Gmail.' } }) }}",
+        "options": {}
+      },
+      "id": "80549807-7587-4134-bdd4-befafac5defe",
+      "name": "Ping agent on WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1660,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WhatsApp Cloud API token (Bearer)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New email": {
+      "main": [
+        [
+          {
+            "node": "Email to lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website form": {
+      "main": [
+        [
+          {
+            "node": "Form to lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email to lead": {
+      "main": [
+        [
+          {
+            "node": "Triage with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form to lead": {
+      "main": [
+        [
+          {
+            "node": "Triage with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Triage with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead JSON schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Triage with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage with AI": {
+      "main": [
+        [
+          {
+            "node": "Spam?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Spam?": {
+      "main": [
+        [
+          {
+            "node": "Add to CRM sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to CRM sheet": {
+      "main": [
+        [
+          {
+            "node": "Draft reply in Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft reply in Gmail": {
+      "main": [
+        [
+          {
+            "node": "Hot?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot?": {
+      "main": [
+        [
+          {
+            "node": "Ping agent on WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
