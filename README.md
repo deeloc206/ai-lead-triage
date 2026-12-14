@@ -2,7 +2,7 @@
 
 Reads incoming leads from email, web forms and WhatsApp, extracts the details, scores them Hot / Warm / Cold / Spam, files them in a CRM and drafts a reply for approval.
 
-**Live demo:** https://deeloc206.github.io/ai-lead-triage/ (process the sample inbox or paste your own message)
+**Live demo:** https://deeloc206.github.io/ai-lead-triage/ (press **▶ Play the demo** for a 30-second walkthrough, then try it yourself)
 
 > Demo project with sample data (a fictional estate agency). The live demo uses an in-browser extraction and scoring engine so it works without API keys; in production Claude or OpenAI returns the same fields through a JSON schema in the n8n workflow in `n8n/`.
 
@@ -34,7 +34,7 @@ n8n · Gmail · form webhook · Claude or OpenAI (structured output) · Google S
 ## Repository
 | Path | What |
 |---|---|
-| `index.html`, `app.js`, `engine.js` | Live demo page (static, GitHub Pages) |
+| `index.html`, `app.js`, `engine.js`, `guide.js`, `guide.css` | Live demo page with the guided walkthrough (static, GitHub Pages) |
 | `n8n/lead-triage.json` | Workflow |
 
 ## Run the demo locally

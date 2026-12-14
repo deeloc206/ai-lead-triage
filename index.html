@@ -113,10 +113,11 @@ textarea#l-new{width:100%;min-height:90px;font:inherit;font-size:16px;border:1px
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 
 </style>
+<link rel="stylesheet" href="guide.css">
 </head>
 <body>
 <div class="top"><div class="wrap"><a class="brand" href="./"><i>L</i>AI Lead Triage</a><nav class="links" aria-label="Other demos"><a href="https://deeloc206.github.io/whatsapp-ai-receptionist/">WhatsApp AI Receptionist</a><a href="https://deeloc206.github.io/ai-support-chatbot/">AI Support Chatbot</a><a class="gh" href="https://github.com/deeloc206/ai-lead-triage">View code on GitHub</a></nav></div></div>
-<div class="wrap hero"><p class="eyebrow">AI automation · CRM</p><h1>An AI inbox that sorts leads into your CRM and drafts the replies</h1><p class="lede">Emails, web forms and WhatsApp messages are read, scored and filed automatically, so hot leads get an answer in minutes and spam never reaches the team.</p><ol class="flow"><li><b>1</b>New email, form or WhatsApp</li><li><b>2</b>AI extracts contact, need, budget</li><li><b>3</b>Scores Hot, Warm, Cold or Spam</li><li><b>4</b>Files in CRM, drafts a reply</li></ol><p class="try">Try it: process the sample inbox, open any lead, or paste a message of your own.</p></div>
+<div class="wrap hero"><p class="eyebrow">AI automation · CRM</p><h1>An AI inbox that sorts leads into your CRM and drafts the replies</h1><p class="lede">Every enquiry from email, your website form and WhatsApp is read for you, scored, and filed in your CRM with a reply ready to send. Your team starts with the hottest leads and never digs through spam.</p><p class="for"><b>For:</b> real estate agencies, car dealers, marketing agencies and any team that sells from incoming enquiries</p><ol class="flow"><li><b>1</b>New email, form or WhatsApp</li><li><b>2</b>AI extracts contact, need, budget</li><li><b>3</b>Scores Hot, Warm, Cold or Spam</li><li><b>4</b>Files in CRM, drafts a reply</li></ol><section class="guide" id="guide" aria-label="Guided demo"></section></div>
 <main class="wrap">
 <section id="v-leads">
   <div class="grid">
@@ -134,10 +135,26 @@ textarea#l-new{width:100%;min-height:90px;font:inherit;font-size:16px;border:1px
     </div>
   </div>
   </section>
+<section class="ba" aria-label="Before and after"><div class="before"><p class="sec-h">Today</p><h2>Without it</h2><ul><li>Leads sit in three different inboxes</li><li>Ready-to-buy clients wait while the team reads spam</li><li>Contact details are copied into the CRM by hand</li></ul></div><div class="after"><p class="sec-h">With this automation</p><h2>With it</h2><ul><li>Every enquiry is in the CRM within a minute, with a score</li><li>Hot leads ping the agent on WhatsApp straight away</li><li>A reply is drafted and waits for one-click approval</li></ul></div></section>
+<section class="how"><p class="sec-h">Setup</p><h2>How it would work at your company</h2><p>The same workflow runs on your own inbox, form and CRM.</p><ol><li><b><i>1</i>Your channels</b><span>Connect the inbox, the website form and the WhatsApp number where enquiries arrive.</span></li><li><b><i>2</i>Your rules</b><span>Tell me what makes a lead hot for you: budget, timeline, area. The rules are in plain words you can change.</span></li><li><b><i>3</i>Your CRM</b><span>Leads go to Google Sheets, HubSpot, Pipedrive or another CRM; hot ones also ping the agent on WhatsApp.</span></li><li><b><i>4</i>Test and go live</b><span>We run last month's real enquiries through it, check the scores together, then switch it on.</span></li></ol><p class="need"><b>You will need:</b> access to the inbox and website form, your CRM, and an AI account (Claude or OpenAI).</p></section>
 <div class="feat"><div><b>Structured data</b><p>Name, email, phone, intent, budget and timeline are pulled into fixed fields, ready for the CRM.</p></div><div><b>Scoring you can read</b><p>Each score lists its reasons, and the rules are written in plain English so the client can change them.</p></div><div><b>Human in the loop</b><p>Replies wait as drafts for one-click approval; hot leads ping the agent on WhatsApp.</p></div><div><b>Stack</b><p>n8n, Gmail, form webhook, WhatsApp Cloud API, Claude or OpenAI with a JSON schema, Google Sheets or any CRM.</p></div></div>
 </main>
 <footer><div class="wrap"><span>Demo project with sample data: the business, people and messages are made up. In this static demo the replies come from a built-in rules and retrieval engine, so it works without API keys; the production version runs the same flow in n8n with Claude or OpenAI.</span><span>Built by Alexandr B.</span></div></footer>
 <script src="engine.js"></script>
 <script src="app.js"></script>
+<script>
+window.GUIDE = {
+ intro: "Watch a mixed inbox get sorted, open the hottest lead, and see a brand-new enquiry handled in seconds.",
+ end: "That is the whole flow. Now paste an enquiry of your own in the box on the left.",
+ yours: "#l-new",
+ reset: async h => { h.click('#l-reset'); },
+ steps: [
+  { title: "Messages arrive from 3 channels", doing: "Reading the inbox\u2026", run: async h => { h.click('#l-run'); await h.until(() => !document.querySelector('#l-run').disabled); }, show: '#l-board', note: "Each message was read and sorted into Hot, Warm, Cold or Spam in the CRM pipeline." },
+  { title: "Open the hottest lead", doing: "Opening\u2026", run: async h => { h.click('#l-hot button'); await h.sleep(300); }, show: '#l-detail', note: "Name, phone, budget and timeline were pulled out, the score lists its reasons, and a reply is drafted for the agent to approve." },
+  { title: "A new enquiry comes in", doing: "Reading the new message\u2026", run: async h => { h.fill('#l-new', "Hi, I'm Tom Becker. We're relocating to Riverside in March and want to buy a 3 bed house, budget around £450k. Can we view something this weekend? My number is 07700 900321."); await h.sleep(700); const f = document.querySelector('#l-add'); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await h.until(() => !document.querySelector('#l-run').disabled); }, show: ['#l-detail'], note: "It was scored Hot within seconds and a reply drafted, so the buyer hears back while they are still looking." }
+ ]
+};
+</script>
+<script src="guide.js"></script>
 </body>
 </html>
